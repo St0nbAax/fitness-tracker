@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f4f5f7">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Мой спорт">
+  <title>Мой спорт — трекер тренировок</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <style>
+    :root { color-scheme: light; --bg:#f4f5f7; --card:#fff; --ink:#191c22; --muted:#777e89; --line:#eceef1; --green:#319765; --green-bg:#e7f4ec; }
+    * { box-sizing:border-box; }
+    body { margin:0; background:var(--bg); color:var(--ink); font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; }
+    main { max-width:560px; margin:0 auto; padding: max(22px,env(safe-area-inset-top)) 16px calc(28px + env(safe-area-inset-bottom)); }
+    header { display:flex; align-items:center; justify-content:space-between; margin:6px 2px 20px; }
+    .eyebrow { color:var(--muted); font-size:11px; font-weight:800; letter-spacing:1.2px; }
+    h1 { font-size:30px; margin:4px 0 0; letter-spacing:-.8px; }
+    .logo { width:46px;height:46px;border-radius:15px;background:white;display:grid;place-items:center;font-size:23px;box-shadow:0 2px 12px #1720330b; }
+    .card { background:var(--card); border-radius:21px; padding:18px; margin:13px 0; box-shadow:0 2px 12px #17203308; }
+    .row { display:flex;align-items:center;justify-content:space-between;gap:12px; }
+    h2 { font-size:16px;margin:0;font-weight:750; }
+    .muted { color:var(--muted);font-size:13px;line-height:1.4; }
+    .score { font-size:36px;font-weight:800;letter-spacing:-1px;margin:12px 0 7px; }
+    .score small { color:#858b95;font-size:20px;font-weight:650; }
+    .bar {height:9px;background:#e9ebef;border-radius:20px;overflow:hidden;}
+    .bar > div {height:100%;width:0;background:var(--green);border-radius:20px;transition:width .2s;}
+    .pill {font-size:11px;font-weight:750;padding:7px 10px;border-radius:30px;background:#f0f1f4;color:#646b75;}
+    .pill.done {background:var(--green-bg);color:#24794e;}
+    .session {display:flex;align-items:center;gap:12px;padding:14px 0;border-bottom:1px solid var(--line);}
+    .session:last-child {border-bottom:0;padding-bottom:0;}
+    .session:first-of-type {padding-top:15px;}
+    .check {border:0;width:42px;height:42px;border-radius:14px;background:#f0f1f4;color:#747b85;font-size:21px;display:grid;place-items:center;flex:none;}
+    .check[aria-pressed="true"] {background:var(--green-bg);color:var(--green);}
+    .session-info {min-width:0;flex:1;}
+    .session-info strong {display:block;font-size:14px;margin-bottom:3px;}
+    .session-info span {display:block;color:var(--muted);font-size:12px;line-height:1.35;}
+    .day {font-size:10px;font-weight:800;color:#8a9099;letter-spacing:.5px;margin-bottom:3px;}
+    .details {margin-top:9px;padding:10px 12px;background:#f7f8f9;border-radius:12px;color:#59616b;font-size:12px;line-height:1.55;display:none;}
+    .details.open {display:block;}
+    .linkbtn {border:0;background:transparent;color:#626a75;font-size:12px;padding:7px 0 0;cursor:pointer;}
+    .reset {width:100%;border:1px solid #e4e6ea;background:transparent;border-radius:14px;padding:13px;color:#7a4141;font-size:14px;font-weight:650;margin-top:3px;}
+    .footer {text-align:center;color:#969ca5;font-size:11px;margin:18px 0 0;line-height:1.5;}
+    button {cursor:pointer;font:inherit;-webkit-tap-highlight-color:transparent;}
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <div><div class="eyebrow">МОЙ СПОРТ</div><h1>Тренировки</h1></div>
+    <div class="logo" aria-hidden="true">🏋️</div>
+  </header>
+
+  <section class="card" aria-live="polite">
+    <div class="row"><h2>Недельный прогресс</h2><span class="pill" id="status">В процессе</span></div>
+    <div class="score"><span id="count">0</span> <small>/ 3</small></div>
+    <div class="bar"><div id="progress"></div></div>
+    <p class="muted" id="progressText">Отмечай занятия после выполнения.</p>
+  </section>
+
+  <section class="card">
+    <div class="row"><h2>Расписание</h2><span class="muted" id="weekLabel"></span></div>
+    <div id="sessions"></div>
+  </section>
+
+  <button class="reset" id="reset">Сбросить отметки недели</button>
+  <p class="footer">Отметки сохраняются на этом устройстве.<br>Тренируйся спокойно и оставляй время на отдых.</p>
+</main>
+<script>
+const sessions = [
+  {day:"ПОНЕДЕЛЬНИК",name:"Тренировка А",desc:"Всё тело",details:"Отжимания — 2×8–12<br>Приседания — 2×12–15<br>Тяга гантелей в наклоне — 2×12<br>Жим гантелей вверх — 2×10<br>Планка — 2×20–30 секунд"},
+  {day:"СРЕДА",name:"Тренировка Б",desc:"Всё тело",details:"Отжимания от устойчивой опоры — 2×10–15<br>Выпады назад — 2×10 на ногу<br>Сгибание рук с гантелями — 2×12<br>Ягодичный мостик — 2×15<br>«Мёртвый жук» — 2×10 на сторону"},
+  {day:"ПЯТНИЦА",name:"Тренировка А",desc:"Всё тело",details:"Отжимания — 2×8–12<br>Приседания — 2×12–15<br>Тяга гантелей в наклоне — 2×12<br>Жим гантелей вверх — 2×10<br>Планка — 2×20–30 секунд"}
+];
+const key = "fitnessTrackerWeekV1";
+const weekKey = () => {
+  const d = new Date(); const date = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  const day = (date.getDay()+6)%7; date.setDate(date.getDate()-day);
+  return `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,"0")}-${String(date.getDate()).padStart(2,"0")}`;
+};
+function load() {
+  try { const saved=JSON.parse(localStorage.getItem(key)||"{}"); return saved.week===weekKey() ? saved.done||[] : []; }
+  catch { return []; }
+}
+let done=load();
+function save(){ localStorage.setItem(key,JSON.stringify({week:weekKey(),done})); render(); }
+function render(){
+  document.getElementById("count").textContent=done.length;
+  document.getElementById("progress").style.width=(done.length/3*100)+"%";
+  document.getElementById("status").textContent=done.length===3?"Неделя завершена":"В процессе";
+  document.getElementById("status").className="pill"+(done.length===3?" done":"");
+  document.getElementById("progressText").textContent=done.length===3?"Все три занятия отмечены. Отличная работа!":`Осталось выполнить: ${3-done.length}`;
+  document.getElementById("weekLabel").textContent="3 занятия";
+  document.getElementById("sessions").innerHTML=sessions.map((s,i)=>`
+    <div class="session">
+      <button class="check" data-toggle="${i}" aria-label="Отметить ${s.name}" aria-pressed="${done.includes(i)}">${done.includes(i)?"✓":"○"}</button>
+      <div class="session-info">
+        <div class="day">${s.day}</div><strong>${s.name}</strong><span>${s.desc}</span>
+        <button class="linkbtn" data-details="${i}">Упражнения ▾</button>
+        <div class="details" id="details-${i}">${s.details}</div>
+      </div>
+      <span class="pill ${done.includes(i)?"done":""}">${done.includes(i)?"Готово":"План"}</span>
+    </div>`).join("");
+}
+document.addEventListener("click",e=>{
+  const toggle=e.target.closest("[data-toggle]");
+  const details=e.target.closest("[data-details]");
+  if(toggle){const i=Number(toggle.dataset.toggle);done=done.includes(i)?done.filter(x=>x!==i):[...done,i];save();}
+  if(details){const el=document.getElementById("details-"+details.dataset.details);el.classList.toggle("open");details.textContent=el.classList.contains("open")?"Скрыть упражнения ▴":"Упражнения ▾";}
+});
+document.getElementById("reset").addEventListener("click",()=>{
+  if(confirm("Сбросить все отметки текущей недели?")){done=[];save();}
+});
+document.getElementById("weekLabel").textContent="3 занятия";
+render();
+</script>
+</body>
+</html>
